@@ -133,7 +133,7 @@ const gateValidators: Record<Gate, (context: any) => GateResult> = {
   'atom-to-saif': (context) => {
     const checks: Record<string, boolean> = {
       execution_complete: !!context.completed,
-      tests_pass: context.tests_passed !== false,
+      tests_pass: context.tests_passed === true,
       no_regressions: context.regressions?.length === 0,
       artifacts_verified: !!context.verified
     };
