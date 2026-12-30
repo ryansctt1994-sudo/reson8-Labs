@@ -61,11 +61,11 @@ jobs:
       - name: Analyze PR coherence
         if: steps.check_override.outputs.skip != 'true'
         id: coherence
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
         run: |
-          # Write PR body to file to avoid shell injection
-          cat > /tmp/pr_body.txt << 'PRBODY'
-          ${{ github.event.pull_request.body }}
-          PRBODY
+          # Passed through the environment so text in the PR body is never run as shell code
+          printf '%s\n' "$PR_BODY" > /tmp/pr_body.txt
           
           # Get commit messages from this PR with fallback handling
           if git rev-parse --verify origin/${{ github.base_ref }} >/dev/null 2>&1; then
