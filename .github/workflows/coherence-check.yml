@@ -61,11 +61,11 @@ jobs:
       - name: Analyze PR coherence
         if: steps.check_override.outputs.skip != 'true'
         id: coherence
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
         run: |
-          # Write PR body to file to avoid shell injection
-          cat > /tmp/pr_body.txt << 'PRBODY'
-          ${{ github.event.pull_request.body }}
-          PRBODY
+          # Passed through the environment so text in the PR body is never run as shell code
+          printf '%s\n' "$PR_BODY" > /tmp/pr_body.txt
           
           # Get commit messages from this PR with fallback handling
           if git rev-parse --verify origin/${{ github.base_ref }} >/dev/null 2>&1; then
@@ -75,8 +75,8 @@ jobs:
             git log --format=%B ${{ github.event.pull_request.base.sha }}..${{ github.sha }} > /tmp/commits.txt
           fi
           
-          # Create analysis script that reads from files
-          cat > /tmp/analyze.ts << 'EOF'
+          # Create the analysis script inside the checkout: its import is relative to the script
+          cat > coherence-analyze.ts << 'EOF'
           import { analyzeWave } from './packages/wave-toolkit/src/index.ts';
           import { readFileSync } from 'fs';
           
@@ -97,7 +97,7 @@ jobs:
           
           # Run analysis
           set +e
-          RESULT=$(bun run /tmp/analyze.ts)
+          RESULT=$(bun run coherence-analyze.ts)
           EXIT_CODE=$?
           set -e
           
@@ -155,10 +155,13 @@ jobs:
       - name: Comment on PR
         if: steps.check_override.outputs.skip != 'true' && steps.coherence.outputs.exit_code != '0'
         uses: actions/github-script@v8
+        env:
+          # Holds the start of the PR body, so it must never be pasted into the script
+          COHERENCE_RESULT: ${{ steps.coherence.outputs.result }}
         with:
           script: |
             const score = '${{ steps.coherence.outputs.score }}';
-            const rawResult = `${{ steps.coherence.outputs.result }}`;
+            const rawResult = process.env.COHERENCE_RESULT;
             
             let result;
             try {

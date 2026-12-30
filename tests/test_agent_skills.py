@@ -5,6 +5,7 @@ Tests quantum circuit simulation, coherence checking, cascade integration,
 and PR review functionality for the QDI agent script.
 """
 
+import json
 import pytest
 import sys
 from pathlib import Path
